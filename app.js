@@ -1,3 +1,4 @@
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__bip = e; });
 /* hit100 — 학원용 모의고사 채점·분석·보고서 (전 과목) */
 (() => {
 'use strict';
@@ -410,7 +411,7 @@ function renderAuth(mode) {
   <button class="btn r" type="submit">${mode === 'in' ? '로그인' : '가입하기'}</button>
   ${mode === 'in' ? '<div class="row" style="justify-content:center;gap:6px;font-size:14px"><button type="button" class="linkbtn" data-mode="findId">아이디 찾기</button><span class="small">|</span><button type="button" class="linkbtn" data-mode="reset">비밀번호 찾기</button></div>' : ''}
   ${DEMO ? '<p class="small">데모 모드: 계정과 데이터가 이 기기에만 저장돼요. 서버를 연결하면 어디서든 같은 계정으로 쓸 수 있어요.</p>' : ''}
-  <button type="button" class="btn o s" data-act="saveApp">앱을 파일로 저장하기</button>
+  <button type="button" class="btn o s" data-act="installApp">📥 앱 설치하기 (PC·휴대폰)</button>
   </form></div></div>`;
   root.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => renderAuth(b.dataset.mode));
   root.querySelectorAll('[data-who]').forEach(b => b.onclick = () => { LS.set('hit100-who', b.dataset.who); root.querySelectorAll('[data-who]').forEach(x => x.classList.toggle('on', x === b)); });
@@ -1688,11 +1689,11 @@ function vSettings() {
   <textarea id="bk" placeholder="백업 텍스트를 붙여넣고 불러오기"></textarea>
   <div class="row" style="margin-top:8px"><button class="btn s" data-act="bkCopy">전체 백업 복사</button><button class="btn o s" data-act="bkLoad">붙여넣은 백업 불러오기</button></div></div>` : ''}
 
-  <div class="card"><h3>${icon('file', 18)} 앱을 파일로 저장</h3><p class="small" style="margin-top:0">다운로드가 안 될 때 쓰는 방법이에요. 앱 전체를 복사해서 메모장에 저장하면 그 파일 하나로 어느 컴퓨터에서든 열려요.</p>
-  <button class="btn r s" data-act="saveApp">${icon('file', 16)} 앱 파일 복사하기</button></div>
+  <div class="card"><h3>${icon('file', 18)} 앱 설치 · 다른 기기에 주기</h3><p class="small" style="margin-top:0">설치하면 바탕화면·시작 메뉴(휴대폰은 홈 화면)에 아이콘이 생겨요. 아래 설치 페이지 주소를 보내면 다른 컴퓨터·휴대폰에서도 설치할 수 있어요.</p>
+  <div class="row"><button class="btn r s" data-act="installApp">📥 이 기기에 설치</button><button class="btn o s" data-act="copyInstall">설치 페이지 주소 복사</button><a class="btn o s" href="install.html" target="_blank" rel="noopener">설치 페이지 열기</a></div></div>
 
   <div class="card"><h3>${icon('info', 18)} 정보</h3>
-  <div class="srow"><div class="lab"><b>${esc(CFG.APP_NAME || 'hit100')}</b><span>버전 6.7 · ${DEMO ? '데모 모드 (이 기기 저장)' : '서버 연결됨'}</span></div></div>
+  <div class="srow"><div class="lab"><b>${esc(CFG.APP_NAME || 'hit100')}</b><span>버전 6.8 · ${DEMO ? '데모 모드 (이 기기 저장)' : '서버 연결됨'}</span></div></div>
   <div class="srow"><div class="lab"><b>로그아웃</b><span>${esc(S.user.email)}</span></div><button class="btn o s" data-act="logout">${icon('logout', 16)} 로그아웃</button></div></div>
   </div>`;
 }
@@ -1800,6 +1801,13 @@ function aiAdminCard() {
 }
 
 const ACT = {
+  installApp: () => {
+    if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) { toast('이미 앱으로 실행 중이에요'); return; }
+    const e = window.__bip;
+    if (e) { e.prompt(); e.userChoice.then(c => { window.__bip = null; if (c.outcome === 'accepted') toast('설치했어요! 바탕화면·시작 메뉴에서 hit100을 여세요'); }); return; }
+    location.href = 'install.html';
+  },
+  copyInstall: async () => { await copyText(new URL('install.html', location.href).href); toast('설치 페이지 주소를 복사했어요. 카톡으로 보내세요'); },
   aiKeySave: async () => { const v = (document.getElementById('ai-key') || {}).value || ''; if (!v.trim()) { toast('키를 입력하세요'); return; } try { await API.setAiKey(S.academy.id, v.trim()); S._aiv = (S._aiv || 0) + 1; toast('학원 API 키를 저장했어요'); render(); } catch (e) { toast('실패: ' + e); } },
   aiKeyDel: async () => { if (!confirm('학원 API 키를 삭제할까요? 삭제하면 다시 월 한도 안에서만 쓸 수 있어요.')) return; try { await API.setAiKey(S.academy.id, ''); S._aiv = (S._aiv || 0) + 1; toast('삭제했어요'); render(); } catch (e) { toast('실패: ' + e); } },
   aiAdminSave: async el => { const id = el.dataset.id, v = document.getElementById('lim-' + id).value, en = document.getElementById('en-' + id).checked; try { await API.adminSetBilling(id, v === '' ? null : +v, en, v === '' ? 'unlimited' : 'free'); S._aiv = (S._aiv || 0) + 1; toast('저장했어요'); render(); } catch (e) { toast('실패: ' + e); } },

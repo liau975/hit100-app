@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>hit100 설치하기</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#d8344a">
+<style>
+:root{--red:#d8344a;--ink:#1d1b22;--mut:#6b6875;--line:#e8e4ec;--card:#fff;--grad:linear-gradient(135deg,#ff5d73,#ff9a7a)}
+@media (prefers-color-scheme:dark){:root{--ink:#f3f1f6;--mut:#a7a3b0;--line:#34303c;--card:#1d1a22}body{background:#121016!important}}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;color:var(--ink);background:radial-gradient(1200px 600px at 10% -10%,#ffe3e8,transparent),radial-gradient(900px 500px at 110% 10%,#ffeede,transparent),#faf8fb;min-height:100vh}
+.wrap{max-width:720px;margin:0 auto;padding:40px 20px 60px}
+.hero{display:flex;align-items:center;gap:18px;margin-bottom:26px}
+.hero img{width:76px;height:76px;border-radius:20px;box-shadow:0 8px 24px rgba(216,52,74,.25)}
+h1{margin:0;font-size:30px}.sub{color:var(--mut);margin-top:4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px;margin-bottom:16px;box-shadow:0 6px 24px rgba(0,0,0,.04)}
+.card h2{margin:0 0 6px;font-size:19px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:14px;padding:14px 22px;font-size:16px;font-weight:700;cursor:pointer;text-decoration:none;font-family:inherit}
+.btn.r{background:var(--grad);color:#fff;box-shadow:0 6px 18px rgba(255,93,115,.35)}
+.btn.o{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.big{width:100%;min-height:58px;font-size:18px}
+.btn[disabled]{opacity:.5;cursor:default}
+ol{margin:10px 0 0;padding-left:22px;line-height:1.9}
+.muted{color:var(--mut);font-size:14px;line-height:1.6}
+.tag{display:inline-block;background:#ffe9ec;color:var(--red);border-radius:99px;padding:2px 10px;font-size:13px;font-weight:700;margin-left:6px;vertical-align:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.hide{display:none}
+.link{display:flex;gap:8px;margin-top:10px}.link input{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:15px;background:transparent;color:var(--ink)}
+.ok{background:#e6f7ec;color:#137a3a;border-radius:14px;padding:12px 14px;margin-top:12px;font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero"><img src="icon-192.png" alt=""><div><h1>hit100 설치하기</h1><div class="sub">모의고사 채점 · 분석 · 보고서 · 문제은행</div></div></div>
+
+  <div class="card" id="main">
+    <h2 id="mainTitle">이 기기에 설치</h2>
+    <p class="muted" id="mainDesc">설치하면 바탕화면·시작 메뉴(휴대폰은 홈 화면)에 아이콘이 생기고, 일반 프로그램처럼 창으로 열려요. 업데이트는 자동이에요.</p>
+    <button class="btn r big" id="installBtn">📥 지금 설치하기</button>
+    <div class="ok hide" id="done">✔ 이미 설치되어 있어요. 바탕화면이나 시작 메뉴의 hit100을 여세요.</div>
+    <div id="guide" class="hide"></div>
+  </div>
+
+  <div class="card">
+    <h2>Windows 바로가기 파일 <span class="tag">설치 버튼이 안 될 때</span></h2>
+    <p class="muted">파일을 받아 더블클릭하면 바탕화면과 시작 메뉴에 hit100 아이콘을 만들어 줘요. Edge(또는 크롬)로 앱 창을 열어요.<br>
+    "Windows의 PC 보호" 창이 뜨면 <b>추가 정보 → 실행</b>을 누르세요. (서명되지 않은 파일이라 뜨는 안내예요)</p>
+    <div class="row"><a class="btn o" href="hit100-setup.cmd" download="hit100-설치.cmd">⬇ hit100-설치.cmd 받기</a></div>
+  </div>
+
+  <div class="card">
+    <h2>다른 사람에게 보내기</h2>
+    <p class="muted">이 주소를 카톡이나 문자로 보내면 받은 사람이 같은 방법으로 설치할 수 있어요.</p>
+    <div class="link"><input id="lnk" readonly value="https://liau975.github.io/hit100-app/install.html"><button class="btn o" id="copy">복사</button></div>
+  </div>
+
+  <div class="card">
+    <h2>설치 후</h2>
+    <ol class="muted">
+      <li>앱을 열고 <b>회원가입</b> (이메일로 온 확인 링크를 누르세요)</li>
+      <li>원장님: <b>새 학원 만들기</b> → 설정에서 초대 코드 확인</li>
+      <li>선생님·학생: 원장님께 받은 <b>초대 코드</b>로 학원 들어가기</li>
+    </ol>
+    <div class="row"><a class="btn o" href="./">설치 없이 브라우저로 열기 →</a></div>
+  </div>
+</div>
+<script>
+(function () {
+  var ua = navigator.userAgent, bip = null;
+  var isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var isAndroid = /Android/.test(ua), isWin = /Windows/.test(ua), isMac = /Macintosh/.test(ua) && !isIOS;
+  var isSafari = /Safari/.test(ua) && !/Chrome|CriOS|EdgiOS|FxiOS|Edg\//.test(ua);
+  var isSamsung = /SamsungBrowser/.test(ua), isKakao = /KAKAOTALK/i.test(ua), isNaver = /NAVER\(inapp/i.test(ua);
+  var standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  var $ = function (id) { return document.getElementById(id); };
+  var btn = $('installBtn'), guide = $('guide');
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+
+  function show(html) { guide.innerHTML = html; guide.classList.remove('hide'); }
+  function manual() {
+    if (isKakao || isNaver) return show('<ol class="muted"><li>카카오톡·네이버 앱 안에서는 설치가 안 돼요.</li><li>오른쪽 아래(또는 위) <b>⋮ / 공유</b> → <b>다른 브라우저로 열기</b>를 누르세요.</li><li>' + (isIOS ? '사파리' : '크롬') + '에서 이 페이지가 열리면 다시 설치하기를 누르세요.</li></ol>');
+    if (isIOS) return show('<ol class="muted"><li>' + (isSafari ? '' : '<b>사파리</b>로 이 페이지를 여세요. (다른 앱에서는 설치가 안 돼요)</li><li>') + '아래쪽 <b>공유 버튼(□↑)</b>을 누르세요.</li><li><b>홈 화면에 추가</b>를 누르고, <b>웹 앱으로 열기</b>가 켜져 있는지 확인한 뒤 <b>추가</b>.</li></ol>');
+    if (isAndroid) return show('<ol class="muted"><li>' + (isSamsung ? '삼성 인터넷: 아래 <b>≡ 메뉴</b> → <b>현재 페이지 추가 → 홈 화면</b>' : '크롬 오른쪽 위 <b>⋮</b> → <b>앱 설치</b> (또는 홈 화면에 추가)') + '</li><li>홈 화면에 생긴 hit100 아이콘을 누르세요.</li></ol>');
+    if (isMac && isSafari) return show('<ol class="muted"><li>사파리 메뉴 <b>파일 → Dock에 추가</b>를 누르세요.</li></ol>');
+    return show('<ol class="muted"><li><b>크롬</b> 또는 <b>엣지</b>로 이 페이지를 여세요.</li><li>주소창 오른쪽의 <b>설치 아이콘(⊕ 또는 모니터 모양)</b>을 누르세요.<br>안 보이면 오른쪽 위 <b>⋮ / …</b> → <b>앱 → 이 사이트를 앱으로 설치</b>.</li>' + (isWin ? '<li>그래도 안 되면 아래 <b>Windows 바로가기 파일</b>을 쓰세요.</li>' : '') + '</ol>');
+  }
+  if (standalone) { btn.classList.add('hide'); $('done').classList.remove('hide'); }
+  if (isIOS) $('mainTitle').textContent = '아이폰·아이패드에 설치';
+  else if (isAndroid) $('mainTitle').textContent = '안드로이드 폰에 설치';
+  else if (isWin) $('mainTitle').textContent = '이 컴퓨터(Windows)에 설치';
+  else if (isMac) $('mainTitle').textContent = '이 Mac에 설치';
+
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); bip = e; btn.textContent = '📥 지금 설치하기'; });
+  window.addEventListener('appinstalled', function () { btn.classList.add('hide'); guide.classList.add('hide'); $('done').classList.remove('hide'); });
+  btn.onclick = function () {
+    if (bip) { bip.prompt(); bip.userChoice.then(function (c) { if (c.outcome !== 'accepted') manual(); bip = null; }); }
+    else manual();
+  };
+  $('copy').onclick = function () {
+    var i = $('lnk'); i.select();
+    (navigator.clipboard ? navigator.clipboard.writeText(i.value) : Promise.reject()).catch(function () { document.execCommand('copy'); });
+    this.textContent = '복사됨';
+  };
+})();
+</script>
+</body>
+</html>
