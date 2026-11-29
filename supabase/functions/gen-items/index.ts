@@ -410,20 +410,34 @@ async function importExam(key: string, b: any) {
     b.want === "types" ? "이번 요청은 문항별 유형(types)만 필요하다. sections는 빈 객체로 두고 found는 유형을 찾았으면 true." : "",
   ].filter(Boolean).join("\n");
 
-  const tools: any[] = [{ type: "web_search_20250305", name: "web_search", max_uses: 8 }, { type: "web_fetch_20250910", name: "web_fetch", max_uses: 6 }, EXAM_TOOL];
-  const call = async (messages: any[], useFetch: boolean) => {
+  // 무료 Supabase는 함수 한 번에 150초까지라 시간 예산을 두고, 넘기 전에 찾은 것까지 저장하게 한다.
+  const T0 = Date.now(), BUDGET = (LONG ? 330 : 105) * 1000;
+  const tools: any[] = [{ type: "web_search_20250305", name: "web_search", max_uses: LONG ? 8 : 5 }, { type: "web_fetch_20250910", name: "web_fetch", max_uses: LONG ? 6 : 3 }, EXAM_TOOL];
+  const call = async (messages: any[], useFetch: boolean, onlySave = false) => {
+    const tl = onlySave ? [EXAM_TOOL] : useFetch ? tools : tools.filter((t) => t.name !== "web_fetch");
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
-      headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json", ...(useFetch ? { "anthropic-beta": "web-fetch-2025-09-10" } : {}) },
-      body: JSON.stringify({ model, max_tokens: 6000, system, tools: useFetch ? tools : tools.filter((t) => t.name !== "web_fetch"), messages }),
+      headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json", ...(useFetch && !onlySave ? { "anthropic-beta": "web-fetch-2025-09-10" } : {}) },
+      body: JSON.stringify({ model, max_tokens: 6000, system, tools: tl, messages }),
     });
-    const o = await r.json();
-    if (!r.ok) throw new Error(o?.error?.message || String(r.status));
+    const o = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(o?.error?.message || ("HTTP " + r.status));
     return o;
+  };
+  const saved = (o: any) => (o.content || []).find((c: any) => c.type === "tool_use" && c.name === "save_exam");
+  const finish = async (messages: any[], why: string) => {
+    // 검색 도구 없이 지금까지 확인한 내용만으로 저장하게 한다
+    const msgs = [...messages, { role: "user", content: `${why} 더 검색하지 말고, 지금까지 확인한 정답만 save_exam으로 저장해. 확인 못 한 문항은 null, 출처가 하나뿐이면 agree=false로 하고 note에 적어.` }];
+    try {
+      const o = await call(msgs, false, true);
+      const tu = saved(o);
+      if (tu) return { exam: tu.input, partial: true };
+    } catch (_) { /* 아래 메시지로 */ }
+    return { error: "시간 안에 정답표를 다 찾지 못했어요. 잠시 뒤 다시 시도하거나, 과목을 하나씩 가져와 보세요." };
   };
   let useFetch = true;
   const messages: any[] = [{ role: "user", content: user }];
-  for (let turn = 0; turn < 4; turn++) {
+  for (let turn = 0; turn < 6; turn++) {
     let o: any;
     try { o = await call(messages, useFetch); }
     catch (e) {
@@ -431,13 +445,15 @@ async function importExam(key: string, b: any) {
       if (useFetch && /web_fetch|beta/i.test(m)) { useFetch = false; turn--; continue; }
       return { error: "AI 호출 실패: " + m };
     }
-    const tu = (o.content || []).find((c: any) => c.type === "tool_use" && c.name === "save_exam");
-    if (tu) return { exam: tu.input, usage: o.usage || null };
-    if (o.stop_reason === "pause_turn") { messages.push({ role: "assistant", content: o.content }); continue; }
-    const txt = (o.content || []).filter((c: any) => c.type === "text").map((c: any) => c.text).join(" ").slice(0, 300);
-    return { error: "정답표를 정리하지 못했어요" + (txt ? ": " + txt : "") };
+    const tu = saved(o);
+    if (tu) return { exam: tu.input };
+    messages.push({ role: "assistant", content: o.content || [] });
+    if (Date.now() - T0 > BUDGET) return await finish(messages, "시간이 거의 다 됐어.");
+    if (o.stop_reason === "pause_turn") continue;
+    if (o.stop_reason === "max_tokens") return await finish(messages, "답이 너무 길어졌어.");
+    return await finish(messages, "이제 정리할 차례야.");
   }
-  return { error: "검색이 너무 길어져서 멈췄어요. 다시 시도해 주세요." };
+  return await finish(messages, "검색을 충분히 했어.");
 }
 
 // ================= 문항별 심층 분석 (action: "analyze") =================

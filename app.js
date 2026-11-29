@@ -1214,7 +1214,7 @@ function impForm() {
   <p class="small" style="margin:0">AI가 평가원·교육청·EBSi의 공식 정답표를 웹에서 찾아 두 곳 이상 대조한 뒤 정답과 배점을 채워요. 저장하기 전에 확인할 수 있어요.</p>
   <label>학년</label><div class="seg">${[1, 2, 3].map(v => `<button class="${g === v ? 'on' : ''}" id="im-g${v}" type="button">고${v}</button>`).join('')}</div>
   <div class="fields"><label>시험<select id="im-k">${kinds.map(([[kn, m], i]) => `<option value="${i}" ${k === i ? 'selected' : ''}>${kn === '수능' ? '수능 (11월)' : `${m}월 ${kn === '모평' ? '모의평가 (평가원)' : '학력평가 (교육청)'}`}</option>`).join('')}</select></label>
-  <label>시행 연도<select id="im-y">${Array.from({length: y - 2016}, (_, i) => y - i).map(v => `<option ${v === (S.f.iy || y) ? 'selected' : ''}>${v}</option>`).join('')}</select></label></div>
+  <label>시행 연도 (수능·모평은 다음 해 학년도)<select id="im-y">${Array.from({length: y - 2015}, (_, i) => y - i).map(v => `<option value="${v}" ${v === (S.f.iy || y) ? 'selected' : ''}>${v}년 시행 · ${v + 1}학년도</option>`).join('')}</select></label></div>
   <label>과목</label><div class="row">${['kor', 'math', 'eng', 'hist'].map(sj => `<label class="row" style="gap:6px;color:var(--ink)"><input type="checkbox" class="im-s" value="${sj}" ${sj === 'kor' ? 'checked' : ''} style="width:auto;min-height:0"> ${SUBJECTS[sj]}</label>`).join('')}</div>
   <p class="small" style="margin:0">2020년 시행까지는 국어 선택과목이 없고 수학은 가형·나형으로 나뉘어 있어서, 그 형식에 맞게 가져와요. 오래된 시험일수록 못 찾는 문항이 생길 수 있어요.</p>
   <div class="row"><button class="btn r" id="im-go">가져오기</button><button class="btn o" data-act="closeModal">취소</button></div>
@@ -1261,6 +1261,7 @@ function vExamImport() {
       ${x.agree && !blanks ? '<span class="tag g">✓ 두 곳 이상 일치</span>' : `<span class="tag y">⚠ 확인 필요${blanks ? ` · 빈 칸 ${blanks}개` : ''}</span>`}</label>
       ${r.sections.map(sc => `<div style="margin-top:10px"><div class="small"><b>${esc(sc.name)}</b> (${sc.from}~${sc.to}번)${x.p3 && (x.p3[sc.id] || []).length ? ` · 3점: ${x.p3[sc.id].join(', ')}` : ''}${x.p4 && (x.p4[sc.id] || []).length ? ` · 4점: ${x.p4[sc.id].join(', ')}` : ''}</div>
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:4px;margin-top:6px;font-size:13px">${(x.sections[sc.id] || []).map((v, k) => `<div style="border:1px solid var(--hair);border-radius:6px;padding:3px 5px;${v === null || v === undefined ? 'background:var(--redt)' : ''}"><span class="small">${sc.from + k}</span> <b>${v === null || v === undefined ? '?' : v}</b></div>`).join('')}</div></div>`).join('')}
+      ${r.partial ? '<p class="small" style="margin-top:8px;color:#b07600">⏱ 시간 안에 다 찾지 못해서 확인된 정답만 채웠어요. 빈 칸은 직접 넣거나 다시 가져오기를 해 보세요.</p>' : ''}
       ${x.note ? `<p class="small" style="margin-top:8px">메모: ${esc(x.note)}</p>` : ''}
       <p class="small" style="margin-bottom:0">출처: ${(x.sources || []).slice(0, 4).map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title || s.url).slice(0, 40)}</a>`).join(' · ') || '없음'}</p></div>`;
   };
@@ -1693,7 +1694,7 @@ function vSettings() {
   <div class="row"><button class="btn r s" data-act="installApp">📥 이 기기에 설치</button><button class="btn o s" data-act="copyInstall">설치 페이지 주소 복사</button><a class="btn o s" href="install.html" target="_blank" rel="noopener">설치 페이지 열기</a></div></div>
 
   <div class="card"><h3>${icon('info', 18)} 정보</h3>
-  <div class="srow"><div class="lab"><b>${esc(CFG.APP_NAME || 'hit100')}</b><span>버전 6.8 · ${DEMO ? '데모 모드 (이 기기 저장)' : '서버 연결됨'}</span></div></div>
+  <div class="srow"><div class="lab"><b>${esc(CFG.APP_NAME || 'hit100')}</b><span>버전 6.9 · ${DEMO ? '데모 모드 (이 기기 저장)' : '서버 연결됨'}</span></div></div>
   <div class="srow"><div class="lab"><b>로그아웃</b><span>${esc(S.user.email)}</span></div><button class="btn o s" data-act="logout">${icon('logout', 16)} 로그아웃</button></div></div>
   </div>`;
 }
