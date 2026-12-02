@@ -378,6 +378,7 @@ const EXAM_TOOL = {
       p4: { type: "object", description: "구역 id → 4점 문항 번호 배열 (수학만)", additionalProperties: { type: "array", items: { type: "integer" } } },
       sources: { type: "array", items: { type: "object", properties: { url: { type: "string" }, title: { type: "string" } }, required: ["url"] } },
       agree: { type: "boolean", description: "서로 다른 두 곳 이상의 출처에서 모든 정답이 일치했으면 true" },
+      ebsi: { type: "boolean", description: "EBSi(ebsi.co.kr)의 정답표·해설지에서 정답을 직접 확인했으면 true" },
       types: { type: "object", description: "구역 id → 그 구역 문항별 유형 배열(구역 첫 문항부터 순서대로). 주어진 유형 목록에서 고른다. 모르면 빈 문자열", additionalProperties: { type: "array", items: { type: "string" } } },
       note: { type: "string", description: "불확실한 점, 출처끼리 달랐던 문항, 가답안 여부 등" },
     },
@@ -392,7 +393,9 @@ async function importExam(key: string, b: any) {
   const system = [
     "너는 한국 수능·모의고사 정답 데이터를 정리하는 꼼꼼한 조사원이다.",
     "웹 검색과 웹 페이지 읽기로 요청한 시험의 공식 정답표를 찾는다.",
-    "우선순위: 한국교육과정평가원(suneung.re.kr, kice.re.kr), 시도교육청, EBSi의 정답·해설 PDF, 그다음 주요 언론사·입시업체 기사.",
+    "출처는 EBSi(ebsi.co.kr, wdown.ebsi.co.kr의 정답·해설 PDF)를 가장 먼저 찾는다. 첫 검색은 반드시 EBSi를 대상으로 한다 (예: \"EBSi 2022학년도 수능 국어 정답\", \"ebsi 2021년 7월 고3 학력평가 국어 정답 해설 pdf\").",
+    "대조용 두 번째 출처는 그 시험을 낸 공식 기관만 쓴다: 수능·모의평가는 한국교육과정평가원(suneung.re.kr, kice.re.kr), 학력평가는 그 회차를 주관한 시도교육청(서울·경기·인천·부산 등 교육청 사이트, go.kr).",
+    "블로그·카페·커뮤니티·문제집 판매 사이트는 쓰지 않는다.",
     "규칙:",
     "- 모든 문항의 정답을 서로 다른 출처 두 곳 이상에서 대조한다. 일치하는 것만 쓴다.",
     "- 출처끼리 다르거나 확인하지 못한 문항은 추측하지 말고 null로 두고 note에 적는다.",
@@ -412,7 +415,11 @@ async function importExam(key: string, b: any) {
 
   // 무료 Supabase는 함수 한 번에 150초까지라 시간 예산을 두고, 넘기 전에 찾은 것까지 저장하게 한다.
   const T0 = Date.now(), BUDGET = (LONG ? 330 : 105) * 1000;
-  const tools: any[] = [{ type: "web_search_20250305", name: "web_search", max_uses: LONG ? 8 : 5 }, { type: "web_fetch_20250910", name: "web_fetch", max_uses: LONG ? 6 : 3 }, EXAM_TOOL];
+  // 신뢰 출처만: EBSi, 평가원, 교육청(go.kr). 하위 도메인 포함.
+  const TRUST = ["ebsi.co.kr", "ebs.co.kr", "kice.re.kr", "suneung.re.kr", "moe.go.kr",
+    "sen.go.kr", "goe.go.kr", "ice.go.kr", "pen.go.kr", "dge.go.kr", "gen.go.kr", "dje.go.kr", "use.go.kr", "sje.go.kr",
+    "gwe.go.kr", "cbe.go.kr", "cne.go.kr", "jbe.go.kr", "jne.go.kr", "gbe.kr", "gne.go.kr", "jje.go.kr"];
+  const tools: any[] = [{ type: "web_search_20250305", name: "web_search", max_uses: LONG ? 8 : 5, allowed_domains: TRUST }, { type: "web_fetch_20250910", name: "web_fetch", max_uses: LONG ? 6 : 3, allowed_domains: TRUST }, EXAM_TOOL];
   const call = async (messages: any[], useFetch: boolean, onlySave = false) => {
     const tl = onlySave ? [EXAM_TOOL] : useFetch ? tools : tools.filter((t) => t.name !== "web_fetch");
     const r = await fetch("https://api.anthropic.com/v1/messages", {
@@ -443,6 +450,7 @@ async function importExam(key: string, b: any) {
     catch (e) {
       const m = String((e as Error).message || e);
       if (useFetch && /web_fetch|beta/i.test(m)) { useFetch = false; turn--; continue; }
+      if (/allowed_domains|domain/i.test(m) && tools[0].allowed_domains) { tools.forEach((t: any) => delete t.allowed_domains); turn--; continue; }
       return { error: "AI 호출 실패: " + m };
     }
     const tu = saved(o);

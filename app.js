@@ -1251,6 +1251,15 @@ function impBuild(r) {
   e.source = 'AI 자동 수집 · ' + (x.agree ? '두 곳 이상 대조' : '대조 불완전') + ' · ' + (x.sources || []).map(s => s.url).slice(0, 3).join(' , ');
   return e;
 }
+function srcTag(u) {
+  const h = (() => { try { return new URL(u).hostname; } catch (e) { return String(u); } })();
+  if (/ebsi?\.co\.kr$/.test(h)) return '[EBSi]';
+  if (/kice\.re\.kr$|suneung\.re\.kr$/.test(h)) return '[평가원]';
+  const ed = {sen: '서울', goe: '경기', ice: '인천', pen: '부산', dge: '대구', gen: '광주', dje: '대전', use: '울산', sje: '세종', gwe: '강원', cbe: '충북', cne: '충남', jbe: '전북', jne: '전남', gbe: '경북', gne: '경남', jje: '제주'};
+  const m = /(?:^|\.)([a-z]{3})\.(?:go\.)?kr$/.exec(h);
+  if (m && ed[m[1]]) return `[${ed[m[1]]}교육청]`;
+  return '[기타]';
+}
 function vExamImport() {
   const res = S.impRes || [], pick = S.impPick || new Set();
   const card = (r, i) => {
@@ -1258,12 +1267,12 @@ function vExamImport() {
     if (r.error || !r.exam || !r.exam.found) return `<div class="card">${head}<p class="small" style="color:var(--red)">못 찾았어요. ${esc(r.error || (r.exam && r.exam.note) || '공식 정답표가 아직 없거나 찾지 못했어요.')}</p></div>`;
     const x = r.exam, blanks = r.sections.reduce((n, sc) => n + (x.sections[sc.id] || []).filter(v => v === null || v === undefined).length, 0);
     return `<div class="card"><label class="row" style="gap:8px;color:var(--ink);cursor:pointer"><input type="checkbox" data-in="impPick" data-i="${i}" ${pick.has(i) ? 'checked' : ''} style="width:auto;min-height:0">${head}
-      ${x.agree && !blanks ? '<span class="tag g">✓ 두 곳 이상 일치</span>' : `<span class="tag y">⚠ 확인 필요${blanks ? ` · 빈 칸 ${blanks}개` : ''}</span>`}</label>
+      ${(x.ebsi || (x.sources || []).some(z => /ebsi?\.co\.kr/.test(z.url || ''))) ? '<span class="tag g">EBSi 확인</span> ' : '<span class="tag y">EBSi 미확인</span> '}${x.agree && !blanks ? '<span class="tag g">✓ 두 곳 이상 일치</span>' : `<span class="tag y">⚠ 확인 필요${blanks ? ` · 빈 칸 ${blanks}개` : ''}</span>`}</label>
       ${r.sections.map(sc => `<div style="margin-top:10px"><div class="small"><b>${esc(sc.name)}</b> (${sc.from}~${sc.to}번)${x.p3 && (x.p3[sc.id] || []).length ? ` · 3점: ${x.p3[sc.id].join(', ')}` : ''}${x.p4 && (x.p4[sc.id] || []).length ? ` · 4점: ${x.p4[sc.id].join(', ')}` : ''}</div>
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:4px;margin-top:6px;font-size:13px">${(x.sections[sc.id] || []).map((v, k) => `<div style="border:1px solid var(--hair);border-radius:6px;padding:3px 5px;${v === null || v === undefined ? 'background:var(--redt)' : ''}"><span class="small">${sc.from + k}</span> <b>${v === null || v === undefined ? '?' : v}</b></div>`).join('')}</div></div>`).join('')}
       ${r.partial ? '<p class="small" style="margin-top:8px;color:#b07600">⏱ 시간 안에 다 찾지 못해서 확인된 정답만 채웠어요. 빈 칸은 직접 넣거나 다시 가져오기를 해 보세요.</p>' : ''}
       ${x.note ? `<p class="small" style="margin-top:8px">메모: ${esc(x.note)}</p>` : ''}
-      <p class="small" style="margin-bottom:0">출처: ${(x.sources || []).slice(0, 4).map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title || s.url).slice(0, 40)}</a>`).join(' · ') || '없음'}</p></div>`;
+      <p class="small" style="margin-bottom:0">출처: ${(x.sources || []).slice(0, 5).map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener"><b>${srcTag(s.url)}</b> ${esc(s.title || s.url).slice(0, 36)}</a>`).join(' · ') || '없음'}</p></div>`;
   };
   return `<div class="top"><div><button class="btn o s" data-act="nav" data-v="exams">← 시험 목록</button><h1 style="margin-top:10px">가져온 정답표</h1><div class="small">출처 링크로 한 번 확인하고 저장하세요. 빈 칸(?)은 저장한 뒤 시험 수정에서 채울 수 있어요.</div></div>
   <div class="row"><button class="btn o" data-act="impExam">다시 가져오기</button><button class="btn r" data-act="impSave" ${pick.size ? '' : 'disabled'}>선택한 시험 저장 (${pick.size})</button></div></div>
@@ -1694,7 +1703,7 @@ function vSettings() {
   <div class="row"><button class="btn r s" data-act="installApp">📥 이 기기에 설치</button><button class="btn o s" data-act="copyInstall">설치 페이지 주소 복사</button><a class="btn o s" href="install.html" target="_blank" rel="noopener">설치 페이지 열기</a></div></div>
 
   <div class="card"><h3>${icon('info', 18)} 정보</h3>
-  <div class="srow"><div class="lab"><b>${esc(CFG.APP_NAME || 'hit100')}</b><span>버전 6.9 · ${DEMO ? '데모 모드 (이 기기 저장)' : '서버 연결됨'}</span></div></div>
+  <div class="srow"><div class="lab"><b>${esc(CFG.APP_NAME || 'hit100')}</b><span>버전 7.0 · ${DEMO ? '데모 모드 (이 기기 저장)' : '서버 연결됨'}</span></div></div>
   <div class="srow"><div class="lab"><b>로그아웃</b><span>${esc(S.user.email)}</span></div><button class="btn o s" data-act="logout">${icon('logout', 16)} 로그아웃</button></div></div>
   </div>`;
 }
